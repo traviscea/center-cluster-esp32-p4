@@ -1,0 +1,86 @@
+# Runs the setup wizard on clean Windows, Mac and Linux machines, the way a new user would.
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wizard:
+    name: ${{ matrix.os }}, chip ${{ matrix.chip }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        chip: [v1]
+        include:
+          - os: ubuntu-latest
+            chip: v3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the wizard (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: setup-windows.bat --yes --no-board --chip ${{ matrix.chip }}
+      - name: Run the wizard (Mac and Linux)
+        if: runner.os != 'Windows'
+        run: sh setup-mac-linux.sh --yes --no-board --chip ${{ matrix.chip }}
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.os }}-${{ matrix.chip }}
+          path: |
+            wizard-log.txt
+            wizard-report.txt
+          if-no-files-found: ignore
+
+  # An ESP-IDF that was installed a while ago, with the package manager of that time.
+  older-install:
+    name: existing ESP-IDF 5.5.2, ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: normal
+            check_new_version: "0"
+          # Triggers the package manager bug on purpose, to test that the wizard repairs it.
+          - case: repair
+            check_new_version: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ESP-IDF 5.5.2 with an old package manager
+        run: |
+          git clone --depth 1 --branch v5.5.2 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf-v5.5.2
+          cd ~/esp/esp-idf-v5.5.2
+          python tools/idf_tools.py install --targets=esp32p4 required cmake ninja
+          python tools/idf_tools.py install-python-env
+          ~/.espressif/python_env/idf5.5_py3.12_env/bin/python -m pip install "idf-component-manager==2.4.4"
+      - name: Run the wizard
+        env:
+          IDF_COMPONENT_CHECK_NEW_VERSION: ${{ matrix.check_new_version }}
+        run: sh setup-mac-linux.sh --yes --no-board --chip v1
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-older-install-${{ matrix.case }}
+          path: |
+            wizard-log.txt
+            wizard-report.txt
+          if-no-files-found: ignore

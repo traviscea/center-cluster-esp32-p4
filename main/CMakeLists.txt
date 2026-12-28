@@ -72,6 +72,7 @@ idf_component_register(
         "gps_wrap/gps_wrapper.cpp"
         "canbus/canbus.c"
         "canbus/protocol_loader.c"
+        "display_compat.c"
         ${PROTOCOL_LIST_FILE}
 
     INCLUDE_DIRS 
@@ -85,3 +86,9 @@ idf_component_register(
     EMBED_TXTFILES
         ${CAN_PROTOCOL_JSON}
 )
+
+# See display_compat.c: lets the pinned display package work on v3.x chips.
+# "-u" keeps the replacement function: only other libraries call it, after main was linked.
+target_link_libraries(${COMPONENT_LIB} INTERFACE
+    "-Wl,--wrap=esp_lcd_new_dsi_bus"
+    "-u __wrap_esp_lcd_new_dsi_bus")

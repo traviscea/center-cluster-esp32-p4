@@ -10,7 +10,32 @@ This project is source-available and free for personal and educational use.
 
 YouTube Tutorial/Playlist: https://youtu.be/t7H6pevep40
 
-## Getting Started
+## Easy Setup (recommended)
+
+The setup wizard installs what is missing, reads your board's chip version, picks the right settings, builds the project and flashes it.
+
+1. Download this repository (green **Code** button, then **Download ZIP**) and extract the whole ZIP to a short folder such as `C:\esp`.
+2. Plug the board into your computer with a USB-C cable that carries data.
+3. Start the wizard:
+   * **Windows:** double-click `setup-windows.bat`
+   * **Mac or Linux:** open a terminal in the folder and run `sh setup-mac-linux.sh`
+4. Choose **Fix and build**.
+
+The first run downloads ESP-IDF and its compiler (about 2 GB on disk), so give it time. If it stops, run it again and it continues.
+
+**Still stuck?** Post the `wizard-report.txt` file it creates on the Discord. It lists your setup and the error, with your user name removed.
+
+If you edit the code later, run the wizard again to build and flash your changes.
+
+## Manual Setup (VS Code)
+
+Use **ESP-IDF 5.5.x**. This project does not build on ESP-IDF 6, and the VS Code installer may pick 6 by default.
+
+**Already have ESP-IDF 6?** You can keep it. The setup wizard offers to install 5.5.7 in its own folder (about 2 GB) and uses it only for this project. Your ESP-IDF 6 install is not changed.
+
+To use the VS Code buttons, click the ESP-IDF version in the bottom bar and select 5.5.x. If it isn't listed, add its folder in the ESP-IDF extension, or build with the wizard instead.
+
+Windows often extracts the ZIP into a folder inside another folder. Open the inner one, which directly contains `CMakeLists.txt` and `main`.
 
 1. Install [Visual Studio Code](https://code.visualstudio.com/Download).
 
@@ -390,13 +415,23 @@ If you add a new protocol to the repository, please consider contributing the pr
 
 # Issues / Bug Fixes
 
+## "Missing required kconfig option after retry"
+
+This comes from a bug in the package manager of older ESP-IDF 5.5 installs. The setup wizard and the VS Code settings in this repository avoid it. If you still see it, update the package manager from an ESP-IDF terminal, then do a full clean and build again:
+
+```bash
+python -m pip install --upgrade "idf-component-manager>=2.4.11,<3"
+```
+
 ## 4in Waveshare Round Screens
 
 For 4in round screens, the base tach image needs to be updated as the resolution is **720x720** and not **800x800** like the 3.4in screens.
 
 <br>
 
-To do that, replace the:
+The setup wizard does this for you if the file below is in your Downloads folder. It also sets the screen size.
+
+To do it by hand, open menuconfig, search for `LCD type`, and pick the 720x720 4 inch screen. Without this the image looks folded and off-center. Then replace the:
 
 ```text
 ui_img_1656279599.c
@@ -414,7 +449,7 @@ https://drive.google.com/file/d/1_PrP6jOna2s5Ua82ol2qqV2OZWf9c4_l/view?usp=shari
 
 <br>
 
-## Older Boards / Revision Errors
+## Chip Revision Errors
 
 If you see an error like:
 
@@ -422,8 +457,6 @@ If you see an error like:
 A fatal error occurred: bootloader/bootloader.bin requires chip revision in range [v3.1 - v3.99] (this chip is revision v1.3).
 ```
 
-you need to update the minimum supported board revision with a few clicks.
+the project was built for a different ESP32-P4 chip version than the one on your board. Run the setup wizard with the board plugged in and choose **Fix and build**. It reads the chip version and changes the setting.
 
-Follow the instructions here:
-
-https://discord.com/channels/1474501462905192450/1474502475280154927/1480043568469901459
+To do it by hand, open menuconfig, search for `ESP32P4_SELECTS_REV_LESS_V3`, turn it **on** for chips older than v3.0 or **off** for v3.x, then do a full clean and build again. For v3.x, also set the bootloader log level to **Warning**, or the bootloader will be too large.

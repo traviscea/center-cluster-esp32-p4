@@ -1,2 +1,9 @@
 /build/
 /managed_components/
+
+# Created by the setup wizard, specific to one computer/board
+/sdkconfig.defaults.esp32p4
+/wizard-report.txt
+/wizard-log.txt
+/.wizard-backup/
+__pycache__/
