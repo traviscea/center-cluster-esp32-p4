@@ -29,7 +29,11 @@ If you edit the code later, run the wizard again to build and flash your changes
 
 ## Manual Setup (VS Code)
 
-Use **ESP-IDF 5.5.x**. ESP-IDF 6 does not work with this project, and the VS Code installer may pick it by default.
+Use **ESP-IDF 5.5.x**. This project does not build on ESP-IDF 6, and the VS Code installer may pick 6 by default.
+
+**Already have ESP-IDF 6?** You can keep it. The setup wizard offers to install 5.5.7 in its own folder (about 2 GB) and uses it only for this project. Your ESP-IDF 6 install is not changed.
+
+To use the VS Code buttons, click the ESP-IDF version in the bottom bar and select 5.5.x. If it isn't listed, add its folder in the ESP-IDF extension, or build with the wizard instead.
 
 Windows often extracts the ZIP into a folder inside another folder. Open the inner one, which directly contains `CMakeLists.txt` and `main`.
 
