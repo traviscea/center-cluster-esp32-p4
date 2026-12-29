@@ -67,25 +67,74 @@ Windows often extracts the ZIP into a folder inside another folder. Open the inn
 
 For CANBUS integration, I have added several CAN protocols such as Haltech, Hondata, etc.
 
-If you would like another CAN protocol added, please join the Discord and provide the CAN protocol/DBC file. I can add support for additional protocols quickly.
-
-<br>
-
-You will need to purchase a [small CAN transceiver](https://a.co/d/09CiRq2o) for approximately $9.
+If you need another CAN protocol added, please see below on how to do that.
 
 With CANBUS, you can ignore the other sensor wiring if your ECU provides the required sensor data over CAN.
 
-If you need help wiring the CAN transceiver, please join the Discord.
+## You need a CAN transceiver
 
-<br>
+The Waveshare 3.4C and 4C round boards do **not** have a CAN transceiver built in. The ESP32-P4 "supports CAN", but only the controller is inside the chip.
 
-Also, the sensor source on line 37 of the `main.c` file needs to be changed to:
+> **Do not connect CAN High or CAN Low directly to the board.** It will not work and can damage the ESP32.
 
-```c
-SENSOR_SOURCE_CAN
+You will need a [small CAN transceiver](https://www.amazon.com/clp/B00KM6XMXO?lv=shuf&social_share=cm_sw_r_cp_ud_dp_P60GW114JS7NCSP3WMX1&channelId=751&linkCode=ll2&tag=traviscea05-20&linkId=84118045366c7e6121f2f6bf86679bd8&language=en_US&ref_=as_li_ss_tl) (approximately $9). If you use a different one, make sure it works with 3.3V logic, such as an SN65HVD230.
+
+## CAN Wiring
+
+```text
+ECU / car              CAN transceiver             Waveshare board
+
+CAN High  -----------  CANH      3V3  -----------  3.3V
+CAN Low   -----------  CANL      GND  -----------  GND
+                                 TX   -----------  GPIO5
+                                 RX   -----------  GPIO4
+ECU ground  -------------------------------------  GND
 ```
 
-The default for this code is the analog/non-CAN sensor configuration.
+* **TX goes to GPIO5 and RX goes to GPIO4.** Do not cross them like a serial/UART connection. Some modules label these pins CTX/CRX or D/R.
+* **Twist the CAN High and CAN Low wires together** and keep the run from the car's CAN bus short.
+
+## Termination Resistor
+
+A CAN bus needs one 120 ohm resistor at each end, two in total. The recommended Waveshare SN65HVD230 board should already have one built in, so you normally do **not** need to add one.
+
+With the transceiver connected and everything powered **off**, measure the resistance between CAN High and CAN Low:
+
+| Reading | What to do |
+| --- | --- |
+| About 60 ohms | Correct, leave it alone |
+| About 40 ohms | One too many. Remove the 120 ohm resistor from the transceiver board |
+| About 120 ohms | One is missing. Add a 120 ohm resistor at the end of the bus that doesn't have one |
+
+If you are tapping into a factory CAN bus, it usually has both resistors already, so expect to remove the one on the transceiver.
+
+## Turn On CAN in the Code
+
+The default is the analog/non-CAN sensor configuration. On line 37 of `main/main.c`, change:
+
+```c
+#define SENSOR_SOURCE SENSOR_SOURCE_ANALOG
+```
+
+to:
+
+```c
+#define SENSOR_SOURCE SENSOR_SOURCE_CAN
+```
+
+Then build and flash again.
+
+## No Data on the Dash?
+
+1. Check that CAN High and CAN Low are not swapped.
+2. Check that TX is on GPIO5 and RX is on GPIO4.
+3. Check that the dash and ECU share a ground.
+4. Check the termination resistance (see above).
+5. Check that CAN output is turned on in your ECU software and set to a protocol the dash supports.
+
+If you still need help wiring the CAN transceiver, please join the Discord.
+
+---
 
 ---
 
